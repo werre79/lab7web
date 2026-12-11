@@ -51,3 +51,11 @@ test('malformed JSON gives 400 VALIDATION_ERROR', async () => {
   assert.equal(res.status, 400);
   assert.equal((await res.json()).error.code, 'VALIDATION_ERROR');
 });
+
+test('SearchForm has numeric id input and link to registration form', async () => {
+  const body = await (await fetch(`${ctx.url}/SearchForm.html`)).text();
+  assert.match(body, /<html lang="uk">/);
+  assert.match(body, /<meta charset="utf-8">/);
+  assert.match(body, /type="number" min="1"/);
+  assert.match(body, /href="\/RegisterForm\.html"/);
+});
