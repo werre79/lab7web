@@ -1,9 +1,9 @@
 import 'dotenv/config';
 import fs from 'node:fs';
-import express from 'express';
 import { CommanderError } from 'commander';
 import { parseArgs } from './cli.js';
 import { db } from './db/index.js';
+import { createApp } from './app.js';
 
 let options;
 try {
@@ -23,7 +23,7 @@ try {
   console.warn(`Warning: cannot connect to PostgreSQL: ${err.message}`);
 }
 
-const app = express();
+const app = createApp({ repo: null, photoStore: null });
 app.listen(port, host, () => {
   console.log(`Server listening on http://${host}:${port}`);
   console.log(`Photos directory: ${photosDir}`);
