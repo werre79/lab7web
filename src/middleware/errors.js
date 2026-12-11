@@ -1,3 +1,5 @@
+import multer from 'multer';
+
 export class AppError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -26,6 +28,12 @@ export function errorHandler(err, req, res, next) {
   }
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Request body is not valid JSON' } });
+  }
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Photo is larger than 5 MB' } });
+    }
+    return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: `Invalid file upload: ${err.message}` } });
   }
   console.error(err);
   res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });

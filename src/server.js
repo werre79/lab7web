@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import { CommanderError } from 'commander';
 import { parseArgs } from './cli.js';
 import { db } from './db/index.js';
+import { createItemsRepo } from './db/itemsRepo.js';
+import { createPhotoStore } from './storage/photoStore.js';
 import { createApp } from './app.js';
 
 let options;
@@ -23,7 +25,7 @@ try {
   console.warn(`Warning: cannot connect to PostgreSQL: ${err.message}`);
 }
 
-const app = createApp({ repo: null, photoStore: null });
+const app = createApp({ repo: createItemsRepo(db), photoStore: createPhotoStore(photosDir) });
 app.listen(port, host, () => {
   console.log(`Server listening on http://${host}:${port}`);
   console.log(`Photos directory: ${photosDir}`);
