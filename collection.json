@@ -633,6 +633,59 @@
           }
         },
         {
+          "name": "PATCH завеликий JSON (413)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Тіло більше за ліміт express.json() (100 КБ): опис із 200 000 символів",
+                  "pm.variables.set('bigDescription', 'x'.repeat(200000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 413', function () { pm.response.to.have.status(413); });",
+                  "pm.test('error.code = PAYLOAD_TOO_LARGE', function () { pm.expect(pm.response.json().error.code).to.eql('PAYLOAD_TOO_LARGE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inventory/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inventory",
+                "{{itemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"description\": \"{{bigDescription}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "PATCH річ, якої немає (404)",
           "event": [
             {
@@ -698,6 +751,42 @@
           "request": {
             "method": "GET",
             "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/inventory/{{itemId}}/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inventory",
+                "{{itemId}}",
+                "photo"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET фото з недосяжним Range (416)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 416', function () { pm.response.to.have.status(416); });",
+                  "pm.test('Відповідь у JSON', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                  "pm.test('error.code = VALIDATION_ERROR', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Range",
+                "value": "bytes=999999-"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/inventory/{{itemId}}/photo",
               "host": [
