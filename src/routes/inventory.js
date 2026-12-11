@@ -56,5 +56,47 @@ export function inventoryRouter({ repo, photoStore }) {
     })
     .all(methodNotAllowed(['GET', 'HEAD', 'PATCH']));
 
+  router
+    .route('/inventory/:id/photo')
+    .get(async (req, res) => {
+      const row = await repo.findById(parseId(req.params.id));
+      if (!row) throw new AppError(404, 'NOT_FOUND', 'Item not found');
+      if (!row.photo_filename) throw new AppError(404, 'PHOTO_NOT_FOUND', 'Item has no photo');
+      res.set('Cache-Control', 'no-cache').type(row.photo_mime);
+      await new Promise((resolve, reject) => {
+        res.sendFile(photoStore.pathOf(row.photo_filename), (err) => {
+          if (!err) return resolve();
+          if (err.code === 'ENOENT' && !res.headersSent) {
+            return reject(new AppError(404, 'PHOTO_NOT_FOUND', 'Photo file is missing'));
+          }
+          reject(err);
+        });
+      });
+    })
+    .put(uploadPhoto, async (req, res) => {
+      const id = parseId(req.params.id);
+      const existing = await repo.findById(id);
+      if (!existing) throw new AppError(404, 'NOT_FOUND', 'Item not found');
+      if (!req.file) throw new AppError(400, 'VALIDATION_ERROR', 'Field "photo" is required');
+      const image = detectImageType(req.file.buffer);
+      if (!image) throw new AppError(400, 'VALIDATION_ERROR', 'Field "photo" must be a JPEG, PNG, GIF or WebP image');
+
+      const filename = await photoStore.save(req.file.buffer, image.ext);
+      let result;
+      try {
+        result = await repo.setPhoto(id, { filename, mime: image.mime });
+      } catch (err) {
+        await photoStore.remove(filename).catch(() => {});
+        throw err;
+      }
+      if (!result) {
+        await photoStore.remove(filename).catch(() => {});
+        throw new AppError(404, 'NOT_FOUND', 'Item not found');
+      }
+      await photoStore.remove(result.oldFilename).catch((err) => console.error(err));
+      res.json(serializeItem(result.item, baseUrlOf(req)));
+    })
+    .all(methodNotAllowed(['GET', 'HEAD', 'PUT']));
+
   return router;
 }

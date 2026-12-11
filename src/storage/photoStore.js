@@ -2,7 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-export function createPhotoStore(dir) {
+export function createPhotoStore(rawDir) {
+  const dir = path.resolve(rawDir);
   return {
     async save(buffer, ext) {
       const filename = `${randomUUID()}.${ext}`;
