@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    env_file: .env
+    expose: ["5432"]
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    env_file: .env
+    command: ["npx", "nodemon", "--inspect=0.0.0.0:9229", "src/server.js",
+              "--host", "${HOST}", "--port", "${PORT}", "--photos-dir", "${PHOTOS_DIR}"]
+    ports:
+      - "${PORT}:${PORT}"
+      - "127.0.0.1:9229:9229"
+    volumes:
+      - ./:/app
+      - /app/node_modules
+      - photos_data:${PHOTOS_DIR}
+    depends_on:
+      db: { condition: service_healthy }
+volumes:
+  pg_data:
+  photos_data:
