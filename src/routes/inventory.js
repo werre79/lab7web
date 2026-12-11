@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { AppError, methodNotAllowed } from '../middleware/errors.js';
 import { uploadPhoto } from '../middleware/upload.js';
-import { validateName, validateDescription, parseId } from '../utils/validators.js';
+import { validateName, validateDescription, validatePatchBody, parseId } from '../utils/validators.js';
 import { detectImageType } from '../utils/imageType.js';
 import { baseUrlOf, serializeItem } from '../utils/serializer.js';
 
@@ -46,7 +46,15 @@ export function inventoryRouter({ repo, photoStore }) {
       if (!row) throw new AppError(404, 'NOT_FOUND', 'Item not found');
       res.json(serializeItem(row, baseUrlOf(req)));
     })
-    .all(methodNotAllowed(['GET', 'HEAD']));
+    .patch(async (req, res) => {
+      const id = parseId(req.params.id);
+      // express.json() leaves req.body undefined unless Content-Type is application/json.
+      const changes = validatePatchBody(req.is('application/json') ? req.body : undefined);
+      const row = await repo.update(id, changes);
+      if (!row) throw new AppError(404, 'NOT_FOUND', 'Item not found');
+      res.json(serializeItem(row, baseUrlOf(req)));
+    })
+    .all(methodNotAllowed(['GET', 'HEAD', 'PATCH']));
 
   return router;
 }

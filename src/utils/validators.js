@@ -28,3 +28,17 @@ export function parseId(raw) {
   }
   return Number(raw);
 }
+
+export function validatePatchBody(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    throw bad('Request body must be a JSON object');
+  }
+  const keys = Object.keys(body);
+  const unknown = keys.filter((k) => k !== 'name' && k !== 'description');
+  if (unknown.length > 0) throw bad(`Unknown field(s): ${unknown.join(', ')}`);
+  if (keys.length === 0) throw bad('Provide "name" and/or "description"');
+  const result = {};
+  if (body.name !== undefined) result.name = validateName(body.name, { required: true });
+  if (body.description !== undefined) result.description = validateDescription(body.description);
+  return result;
+}
