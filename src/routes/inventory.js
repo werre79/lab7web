@@ -54,7 +54,14 @@ export function inventoryRouter({ repo, photoStore }) {
       if (!row) throw new AppError(404, 'NOT_FOUND', 'Item not found');
       res.json(serializeItem(row, baseUrlOf(req)));
     })
-    .all(methodNotAllowed(['GET', 'HEAD', 'PATCH']));
+    .delete(async (req, res) => {
+      const row = await repo.remove(parseId(req.params.id));
+      if (!row) throw new AppError(404, 'NOT_FOUND', 'Item not found');
+      // The DB row is already gone, so a file-removal failure is logged rather than returned.
+      await photoStore.remove(row.photo_filename).catch((err) => console.error(err));
+      res.status(204).end();
+    })
+    .all(methodNotAllowed(['GET', 'HEAD', 'PATCH', 'DELETE']));
 
   router
     .route('/inventory/:id/photo')

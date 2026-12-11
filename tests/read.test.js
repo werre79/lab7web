@@ -48,5 +48,5 @@ for (const bad of ['abc', '0', '-1', '1.5', '99999999999']) {
 test('PUT /inventory/1 is 405 with Allow', async () => {
   const res = await fetch(`${app.url}/inventory/1`, { method: 'PUT' });
   assert.equal(res.status, 405);
-  assert.equal(res.headers.get('allow'), 'GET, HEAD, PATCH');
+  assert.equal(res.headers.get('allow'), 'GET, HEAD, PATCH, DELETE');
 });
