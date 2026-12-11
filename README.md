@@ -107,3 +107,20 @@ Item: `{ id: integer, name: string, description: string, photoUrl: string|null, 
 - Приймаються JPEG, PNG, GIF і WebP. Формат визначається за сигнатурою байтів, а не за `Content-Type` чи розширенням від клієнта
 - Максимальний розмір 5 МБ (більший файл дає 413 `PAYLOAD_TOO_LARGE`)
 - При реєстрації фото необов'язкове. Річ без фото має `photoUrl: null`
+
+## Тестування в Postman
+
+Колекція `collection.json` (Postman v2.1) покриває кожну операцію та кожен код відповіді з таблиці API. Адреса сервера задана змінною колекції `baseUrl` (`http://localhost:8080`), id створених речей зберігаються у змінних `itemId` і `noPhotoItemId`. Наприкінці колекція видаляє все, що створила.
+
+1. Запустіть сервер: `docker compose up`.
+2. У Postman: **Import** і виберіть `collection.json`.
+3. Задайте **Settings → Working directory** на корінь репозиторію, щоб Postman знайшов файли `tests/fixtures/*` у запитах із `formdata`.
+4. Запустіть колекцію через **Collection Runner** (запити виконуються по черзі, порядок важливий).
+
+Те саме з командного рядка (з кореня репозиторію):
+
+```bash
+npx newman run collection.json --working-dir .
+```
+
+У підсумковій таблиці очікується `failed: 0` для запитів і перевірок.
