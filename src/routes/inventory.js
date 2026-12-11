@@ -16,8 +16,10 @@ export function inventoryRouter({ repo, photoStore }) {
       res.json(rows.map((row) => serializeItem(row, baseUrl)));
     })
     .post(uploadPhoto, async (req, res) => {
-      // Only multipart bodies are accepted here; a JSON body parsed by express.json() is ignored.
-      const body = (req.is('multipart/form-data') && req.body) || {};
+      if (!req.is('multipart/form-data')) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Request must be multipart/form-data');
+      }
+      const body = req.body || {};
       const name = validateName(body.name, { required: true });
       const description = validateDescription(body.description);
 
@@ -69,9 +71,10 @@ export function inventoryRouter({ repo, photoStore }) {
       const row = await repo.findById(parseId(req.params.id));
       if (!row) throw new AppError(404, 'NOT_FOUND', 'Item not found');
       if (!row.photo_filename) throw new AppError(404, 'PHOTO_NOT_FOUND', 'Item has no photo');
-      res.set('Cache-Control', 'no-cache').type(row.photo_mime);
+      // Headers go through sendFile options, so they are applied only when the file is really streamed.
+      const options = { headers: { 'Content-Type': row.photo_mime, 'Cache-Control': 'no-cache' } };
       await new Promise((resolve, reject) => {
-        res.sendFile(photoStore.pathOf(row.photo_filename), (err) => {
+        res.sendFile(photoStore.pathOf(row.photo_filename), options, (err) => {
           if (!err) return resolve();
           if (err.code === 'ENOENT' && !res.headersSent) {
             return reject(new AppError(404, 'PHOTO_NOT_FOUND', 'Photo file is missing'));

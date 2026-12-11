@@ -74,3 +74,21 @@ test('PATCH /inventory/abc is 400', async () => {
   const res = await patch('abc', { name: 'x' });
   assert.equal(res.status, 400);
 });
+
+test('PATCH with oversized JSON is 413 PAYLOAD_TOO_LARGE and logs no stack trace', async (t) => {
+  const item = await seed();
+  const errorLog = t.mock.method(console, 'error', () => {});
+  const res = await patch(item.id, { name: 'x', description: 'y'.repeat(200 * 1024) });
+  assert.equal(res.status, 413);
+  assert.equal((await res.json()).error.code, 'PAYLOAD_TOO_LARGE');
+  assert.equal(errorLog.mock.callCount(), 0);
+});
+
+test('PATCH with unsupported charset is 400 VALIDATION_ERROR, not 500', async (t) => {
+  const item = await seed();
+  const errorLog = t.mock.method(console, 'error', () => {});
+  const res = await patch(item.id, { name: 'x' }, { 'Content-Type': 'application/json; charset=klingon' });
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error.code, 'VALIDATION_ERROR');
+  assert.equal(errorLog.mock.callCount(), 0);
+});

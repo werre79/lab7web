@@ -21,9 +21,10 @@ export function methodNotAllowed(methods) {
   };
 }
 
-// eslint-disable-next-line no-unused-vars
+// Express recognizes an error handler by its 4 parameters, so `next` must stay even if unused.
 export function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
+  res.type('application/json');
   if (err instanceof AppError) {
     return res.status(err.status).json({ error: { code: err.code, message: err.message } });
   }
@@ -35,6 +36,14 @@ export function errorHandler(err, req, res, next) {
       return res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Photo is larger than 5 MB' } });
     }
     return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: `Invalid file upload: ${err.message}` } });
+  }
+  // Client errors from Express/body-parser/send (e.g. too large JSON, unknown charset, bad Range).
+  if (err?.expose === true && err.status >= 400 && err.status < 500) {
+    if (err.status === 413) {
+      return res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large' } });
+    }
+    const status = err.status === 416 ? 416 : 400;
+    return res.status(status).json({ error: { code: 'VALIDATION_ERROR', message: 'Request cannot be processed' } });
   }
   console.error(err);
   res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });

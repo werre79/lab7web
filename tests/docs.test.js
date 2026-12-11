@@ -24,6 +24,13 @@ test('Swagger UI is served at /api-docs/', async () => {
   assert.match(res.headers.get('content-type'), /^text\/html/);
 });
 
+test('POST /api-docs/ gives 405 with Allow: GET, HEAD', async () => {
+  const res = await fetch(`${app.url}/api-docs/`, { method: 'POST' });
+  assert.equal(res.status, 405);
+  assert.equal(res.headers.get('allow'), 'GET, HEAD');
+  assert.equal((await res.json()).error.code, 'METHOD_NOT_ALLOWED');
+});
+
 test('spec declares at least the known paths', () => {
   assert.deepEqual(
     Object.keys(spec.paths).sort(),

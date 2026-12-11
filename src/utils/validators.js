@@ -8,6 +8,7 @@ export function validateName(value, { required }) {
     return undefined;
   }
   if (typeof value !== 'string') throw bad('Field "name" must be a string');
+  if (value.includes('\0')) throw bad('Field "name" must not contain NUL characters');
   const name = value.trim();
   if (name.length < 1 || name.length > 100) throw bad('Field "name" must be 1 to 100 characters');
   return name;
@@ -16,6 +17,7 @@ export function validateName(value, { required }) {
 export function validateDescription(value) {
   if (value === undefined) return undefined;
   if (typeof value !== 'string') throw bad('Field "description" must be a string');
+  if (value.includes('\0')) throw bad('Field "description" must not contain NUL characters');
   if (value.length > 1000) throw bad('Field "description" must be at most 1000 characters');
   return value;
 }

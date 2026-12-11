@@ -12,7 +12,7 @@ let options;
 try {
   options = parseArgs(process.argv);
 } catch (err) {
-  if (err instanceof CommanderError) process.exit(1);
+  if (err instanceof CommanderError) process.exit(err.exitCode);
   throw err;
 }
 const { host, port, photosDir } = options;

@@ -37,6 +37,14 @@ test('GET photo serves image inline', async () => {
   assert.deepEqual(Buffer.from(await res.arrayBuffer()), png);
 });
 
+test('GET photo with unsatisfiable Range is 416 JSON, not 500', async () => {
+  const item = await seedWithPhoto();
+  const res = await fetch(`${app.url}/inventory/${item.id}/photo`, { headers: { Range: 'bytes=999999-' } });
+  assert.equal(res.status, 416);
+  assert.match(res.headers.get('content-type'), /^application\/json/);
+  assert.equal((await res.json()).error.code, 'VALIDATION_ERROR');
+});
+
 test('GET photo of item without photo is 404 PHOTO_NOT_FOUND', async () => {
   const item = await seedPlain();
   const res = await fetch(`${app.url}/inventory/${item.id}/photo`);
@@ -55,6 +63,8 @@ test('GET photo with file missing on disk is 404 PHOTO_NOT_FOUND, PUT still work
   await fs.unlink(path.join(app.photosDir, item.photo_filename));
   const res = await fetch(`${app.url}/inventory/${item.id}/photo`);
   assert.equal(res.status, 404);
+  assert.match(res.headers.get('content-type'), /^application\/json/);
+  assert.equal(res.headers.get('cache-control'), null);
   assert.equal((await res.json()).error.code, 'PHOTO_NOT_FOUND');
   const res2 = await put(item.id, new Blob([png], { type: 'image/png' }));
   assert.equal(res2.status, 200);

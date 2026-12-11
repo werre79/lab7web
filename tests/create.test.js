@@ -82,7 +82,17 @@ test('JSON body (no multipart) is a 400, not a crash', async () => {
     body: JSON.stringify({ name: 'x' }),
   });
   assert.equal(res.status, 400);
-  assertValidation(await res.json());
+  const body = await res.json();
+  assertValidation(body);
+  assert.match(body.error.message, /multipart\/form-data/);
+});
+
+test('rejects NUL byte in name and description', async () => {
+  for (const fields of [{ name: 'a\u0000b' }, { name: 'ok', description: 'a\u0000b' }]) {
+    const res = await post(formOf(fields));
+    assert.equal(res.status, 400);
+    assertValidation(await res.json());
+  }
 });
 
 test('missing name with a photo leaves no file on disk', async () => {
