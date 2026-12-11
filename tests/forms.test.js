@@ -58,4 +58,5 @@ test('SearchForm has numeric id input and link to registration form', async () =
   assert.match(body, /<meta charset="utf-8">/);
   assert.match(body, /type="number" min="1"/);
   assert.match(body, /href="\/RegisterForm\.html"/);
+  assert.match(body, /Додати посилання на фото/);
 });

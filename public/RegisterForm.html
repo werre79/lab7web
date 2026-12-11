@@ -3,24 +3,24 @@
 
 <head>
   <meta charset="utf-8">
-  <title>Inventory Registration</title>
+  <title>Реєстрація інвентарю</title>
 </head>
 
 <body>
 
-  <h2>Inventory Registration</h2>
+  <h2>Реєстрація інвентарю</h2>
 
   <form method="post" action="/inventory" enctype="multipart/form-data">
-    <label for="name">Name:</label><br>
+    <label for="name">Назва:</label><br>
     <input type="text" id="name" name="name" required maxlength="100"><br><br>
-    <label for="description">Description:</label><br>
+    <label for="description">Опис:</label><br>
     <textarea id="description" name="description" rows="4" cols="50" maxlength="1000"></textarea><br><br>
-    <label for="photo">Photo:</label><br>
+    <label for="photo">Фото:</label><br>
     <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/gif,image/webp"><br><br>
-    <button type="submit">Register</button>
+    <button type="submit">Зареєструвати</button>
   </form>
 
-  <p><a href="/SearchForm.html">Search inventory</a></p>
+  <p><a href="/SearchForm.html">Пошук інвентарю</a></p>
 
 </body>
 
