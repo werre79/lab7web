@@ -19,3 +19,12 @@ export function validateDescription(value) {
   if (value.length > 1000) throw bad('Field "description" must be at most 1000 characters');
   return value;
 }
+
+const MAX_INT4 = 2147483647;
+
+export function parseId(raw) {
+  if (typeof raw !== 'string' || !/^[1-9]\d{0,9}$/.test(raw) || Number(raw) > MAX_INT4) {
+    throw bad('Parameter "id" must be a positive integer');
+  }
+  return Number(raw);
+}

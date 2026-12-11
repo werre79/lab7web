@@ -133,7 +133,7 @@ test('rejects a file over 5 MB with 413', async () => {
 test('PUT /inventory is 405 with Allow', async () => {
   const res = await fetch(`${app.url}/inventory`, { method: 'PUT' });
   assert.equal(res.status, 405);
-  assert.equal(res.headers.get('allow'), 'POST');
+  assert.equal(res.headers.get('allow'), 'GET, HEAD, POST');
 });
 
 test('multipart without a boundary is a 400', async () => {
