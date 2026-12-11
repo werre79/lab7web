@@ -40,3 +40,70 @@ npm test
 ```bash
 docker compose up --build -V
 ```
+
+## API
+
+Усі відповіді сервера JSON, крім форм (`/RegisterForm.html`, `/SearchForm.html`), документації (`/api-docs`) і самого фото.
+
+### Операції
+
+| Операція | Метод і шлях | Тіло запиту | Успіх | Помилки |
+|---|---|---|---|---|
+| Форма реєстрації | `GET /RegisterForm.html` | — | 200 `text/html` | 405 |
+| Форма пошуку | `GET /SearchForm.html` | — | 200 `text/html` | 405 |
+| Зареєструвати | `POST /inventory` | `multipart/form-data`: `name`* (1–100), `description` (≤1000), `photo` (файл, необов'язковий) | 201 JSON Item + `Location: /inventory/{id}` | 400, 413 |
+| Перелік | `GET /inventory` | — | 200 JSON `Item[]` | — |
+| Одна річ | `GET /inventory/{id}` | — | 200 JSON Item | 400, 404 |
+| Змінити назву/опис | `PATCH /inventory/{id}` | `application/json` `{ name?, description? }`, хоча б одне поле | 200 JSON Item | 400, 404 |
+| Отримати фото | `GET /inventory/{id}/photo` | — | 200 `image/*` | 400, 404 |
+| Замінити фото | `PUT /inventory/{id}/photo` | `multipart/form-data`: `photo`* | 200 JSON Item | 400, 404, 413 |
+| Видалити | `DELETE /inventory/{id}` | — | 204, без тіла | 400, 404 |
+| Пошук | `GET /search?id={id}&includePhoto=on` | query string | 200 JSON Item (без `photoUrl`, якщо прапорця немає) | 400, 404 |
+| Документація | `GET /api-docs` | — | 200 `text/html` | — |
+
+Item: `{ id: integer, name: string, description: string, photoUrl: string|null, createdAt: date-time, updatedAt: date-time }`. Сервер формує `id`, `photoUrl`, `createdAt`, `updatedAt`, клієнт передає лише `name`, `description`, `photo`.
+
+Інший метод на існуючому шляху дає 405 + `Allow`, невідомий шлях дає 404.
+
+### Формат помилки
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "..." } }
+```
+
+Коди `error.code`:
+
+- `VALIDATION_ERROR` (400)
+- `NOT_FOUND` (404)
+- `PHOTO_NOT_FOUND` (404)
+- `METHOD_NOT_ALLOWED` (405)
+- `PAYLOAD_TOO_LARGE` (413)
+- `INTERNAL_ERROR` (500)
+
+### Помилки 400 (`VALIDATION_ERROR`)
+
+- немає назви: у `POST /inventory` не передано `name`
+- порожній або задовгий рядок: `name` порожній або довший за 100 символів, `description` довший за 1000 символів
+- не зображення: файл `photo` не є JPEG, PNG, GIF або WebP за сигнатурою байтів
+- невалідний id: `{id}` не є цілим числом
+- PATCH без полів: тіло без `name` і без `description`
+- PATCH з полями `id`, `photoUrl` або `createdAt`: ці поля сервер формує сам
+- тіло PATCH не JSON
+- неочікуване поле файлу: файл передано в полі, яке сервер не очікує (очікується `photo`)
+
+### Помилки 404
+
+- `NOT_FOUND`: речі з таким `id` немає
+- `PHOTO_NOT_FOUND`: річ існує, але фото до неї не додано
+
+### Формати запитів
+
+- `multipart/form-data`: реєстрація (`POST /inventory`), заміна фото (`PUT /inventory/{id}/photo`)
+- query string: пошук (`GET /search`). Знятий прапорець браузер не надсилає взагалі, тож наявність `includePhoto` означає «увімкнено», відсутність означає «вимкнено»
+- `application/json`: зміна назви та опису (`PATCH /inventory/{id}`)
+
+### Фото
+
+- Приймаються JPEG, PNG, GIF і WebP. Формат визначається за сигнатурою байтів, а не за `Content-Type` чи розширенням від клієнта
+- Максимальний розмір 5 МБ (більший файл дає 413 `PAYLOAD_TOO_LARGE`)
+- При реєстрації фото необов'язкове. Річ без фото має `photoUrl: null`
