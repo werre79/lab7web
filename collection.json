@@ -86,7 +86,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Статус 405', function () { pm.response.to.have.status(405); });",
-                  "pm.test('Заголовок Allow', function () { pm.response.to.have.header('Allow'); pm.expect(pm.response.headers.get('Allow')).to.include('GET'); });",
+                  "pm.test('Allow: GET, HEAD', function () { pm.expect(pm.response.headers.get('Allow')).to.eql('GET, HEAD'); });",
                   "pm.test('error.code = METHOD_NOT_ALLOWED', function () { pm.expect(pm.response.json().error.code).to.eql('METHOD_NOT_ALLOWED'); });"
                 ]
               }
@@ -102,6 +102,94 @@
               ],
               "path": [
                 "RegisterForm.html"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /SearchForm.html (405)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 405', function () { pm.response.to.have.status(405); });",
+                  "pm.test('Allow: GET, HEAD', function () { pm.expect(pm.response.headers.get('Allow')).to.eql('GET, HEAD'); });",
+                  "pm.test('error.code = METHOD_NOT_ALLOWED', function () { pm.expect(pm.response.json().error.code).to.eql('METHOD_NOT_ALLOWED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/SearchForm.html",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "SearchForm.html"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET документація Swagger UI (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Content-Type text/html', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-docs/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api-docs",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api-docs/ (405)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 405', function () { pm.response.to.have.status(405); });",
+                  "pm.test('Allow: GET, HEAD', function () { pm.expect(pm.response.headers.get('Allow')).to.eql('GET, HEAD'); });",
+                  "pm.test('error.code = METHOD_NOT_ALLOWED', function () { pm.expect(pm.response.json().error.code).to.eql('METHOD_NOT_ALLOWED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-docs/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api-docs",
+                ""
               ]
             }
           }
@@ -1032,8 +1120,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Статус 405', function () { pm.response.to.have.status(405); });",
-                  "pm.test('Заголовок Allow', function () { pm.response.to.have.header('Allow'); pm.expect(pm.response.headers.get('Allow')).to.include('GET'); });",
-                  "pm.test('Заголовок Allow', function () { pm.response.to.have.header('Allow'); pm.expect(pm.response.headers.get('Allow')).to.include('POST'); });",
+                  "pm.test('Allow містить GET', function () { pm.response.to.have.header('Allow'); pm.expect(pm.response.headers.get('Allow')).to.include('GET'); });",
+                  "pm.test('Allow містить POST', function () { pm.response.to.have.header('Allow'); pm.expect(pm.response.headers.get('Allow')).to.include('POST'); });",
                   "pm.test('error.code = METHOD_NOT_ALLOWED', function () { pm.expect(pm.response.json().error.code).to.eql('METHOD_NOT_ALLOWED'); });"
                 ]
               }
