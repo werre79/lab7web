@@ -1,19 +1,13 @@
 {
   "name": "lab7-inventory",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs",
-    "test": "tests"
-  },
+  "description": "Сервіс інвентаризації: Express 5, PostgreSQL, Docker Compose",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "start": "node src/server.js",
-    "dev": "nodemon --inspect=0.0.0.0:9229 src/server.js"
+    "start": "node src/server.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "Шутяк Володимир",
   "license": "ISC",
   "type": "module",
   "dependencies": {
