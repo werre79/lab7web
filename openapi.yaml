@@ -1,0 +1,437 @@
+openapi: 3.0.3
+info:
+  title: Сервіс інвентаризації
+  version: 1.0.0
+  license:
+    name: ISC
+    url: https://opensource.org/licenses/ISC
+  description: |
+    REST API обліку речей: назва, опис і необов'язкове фото.
+
+    Усі відповіді мають формат JSON, крім форм (`/RegisterForm.html`, `/SearchForm.html`),
+    цієї документації і самого фото.
+
+    **Непідтримуваний метод.** Для кожного описаного шляху будь-який метод, якого немає
+    в цій специфікації, повертає `405 Method Not Allowed` із заголовком `Allow` та тілом
+    помилки з кодом `METHOD_NOT_ALLOWED` (див. `components.responses.MethodNotAllowed`).
+    Метод `HEAD` підтримується для кожного шляху з `GET` і в `Allow` вказаний явно.
+    Невідомий шлях повертає `404 NOT_FOUND`.
+
+    **Формат помилки:** `{ "error": { "code": "...", "message": "..." } }`.
+servers:
+  - url: /
+security: []
+tags:
+  - name: forms
+    description: HTML-форми без JavaScript
+  - name: inventory
+    description: Речі
+  - name: photo
+    description: Фото речі
+  - name: search
+    description: Пошук
+paths:
+  /RegisterForm.html:
+    get:
+      tags: [forms]
+      operationId: getRegisterForm
+      summary: Форма реєстрації
+      description: Віддає HTML-форму, яка надсилає `POST /inventory` (multipart/form-data).
+      responses:
+        '200':
+          description: HTML-форма
+          content:
+            text/html:
+              schema:
+                type: string
+  /SearchForm.html:
+    get:
+      tags: [forms]
+      operationId: getSearchForm
+      summary: Форма пошуку
+      description: Віддає HTML-форму, яка надсилає `GET /search`.
+      responses:
+        '200':
+          description: HTML-форма
+          content:
+            text/html:
+              schema:
+                type: string
+  /inventory:
+    get:
+      tags: [inventory]
+      operationId: listItems
+      summary: Перелік речей
+      description: Повертає всі речі, відсортовані за `id`.
+      responses:
+        '200':
+          description: Масив речей (може бути порожнім)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+    post:
+      tags: [inventory]
+      operationId: createItem
+      summary: Зареєструвати річ
+      description: |
+        Створює річ. Приймає лише `multipart/form-data`. Фото необов'язкове,
+        формат визначається за сигнатурою байтів (JPEG, PNG, GIF, WebP), до 5 МБ.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateItemForm'
+            encoding:
+              photo:
+                contentType: image/jpeg, image/png, image/gif, image/webp
+      responses:
+        '201':
+          description: Річ створено
+          headers:
+            Location:
+              description: Адреса створеної речі
+              schema:
+                type: string
+                example: /inventory/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+  /inventory/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [inventory]
+      operationId: getItem
+      summary: Одна річ
+      responses:
+        '200':
+          description: Річ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [inventory]
+      operationId: updateItem
+      summary: Змінити назву та/або опис
+      description: |
+        Часткова зміна. Тіло: JSON-об'єкт, хоча б одне з полів `name`, `description`.
+        Будь-які інші поля (`id`, `photoUrl`, `createdAt` тощо) дають 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchItem'
+      responses:
+        '200':
+          description: Оновлена річ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [inventory]
+      operationId: deleteItem
+      summary: Видалити річ
+      description: Видаляє річ і її фото з диска.
+      responses:
+        '204':
+          description: Видалено, тіла немає
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /inventory/{id}/photo:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [photo]
+      operationId: getItemPhoto
+      summary: Отримати фото
+      description: |
+        Віддає зображення так, щоб браузер його показав (без `Content-Disposition: attachment`).
+        Якщо речі немає, помилка `NOT_FOUND`. Якщо річ є, але без фото (або файл зник), `PHOTO_NOT_FOUND`.
+      responses:
+        '200':
+          description: Зображення
+          headers:
+            Cache-Control:
+              description: Завжди `no-cache`, бо фото можна замінити
+              schema:
+                type: string
+                example: no-cache
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/gif:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: |
+            Річ не знайдена (`NOT_FOUND`) або в речі немає фото (`PHOTO_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                itemMissing:
+                  summary: Речі немає
+                  value:
+                    error: { code: NOT_FOUND, message: Item not found }
+                photoMissing:
+                  summary: У речі немає фото
+                  value:
+                    error: { code: PHOTO_NOT_FOUND, message: Item has no photo }
+    put:
+      tags: [photo]
+      operationId: replaceItemPhoto
+      summary: Замінити фото
+      description: |
+        Повна заміна фото. `multipart/form-data` з обов'язковим полем `photo`
+        (JPEG, PNG, GIF або WebP за сигнатурою, до 5 МБ). Старий файл видаляється.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PhotoForm'
+            encoding:
+              photo:
+                contentType: image/jpeg, image/png, image/gif, image/webp
+      responses:
+        '200':
+          description: Річ з новим фото
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+  /search:
+    get:
+      tags: [search]
+      operationId: searchItem
+      summary: Пошук речі за id
+      description: |
+        Браузер не надсилає знятий прапорець, тому наявність параметра `includePhoto`
+        (з будь-яким значенням) означає «увімкнено», а відсутність «вимкнено».
+        Без `includePhoto` поле `photoUrl` у відповіді відсутнє.
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Ідентифікатор речі
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: includePhoto
+          in: query
+          required: false
+          description: Якщо параметр є, у відповіді буде `photoUrl`
+          allowEmptyValue: true
+          schema:
+            type: string
+            example: 'on'
+      responses:
+        '200':
+          description: Знайдена річ. `photoUrl` є лише з `includePhoto`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    ItemId:
+      name: id
+      in: path
+      required: true
+      description: Ідентифікатор речі (додатне ціле)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+  schemas:
+    Item:
+      type: object
+      required: [id, name, description, photoUrl, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Паяльник
+        description:
+          type: string
+          maxLength: 1000
+          example: Потужність 60 Вт
+        photoUrl:
+          type: string
+          nullable: true
+          description: Абсолютна адреса фото або `null`, якщо фото немає
+          example: http://localhost:8080/inventory/1/photo
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    SearchItem:
+      type: object
+      description: Річ у результаті пошуку. `photoUrl` присутнє лише з `includePhoto`.
+      required: [id, name, description, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        photoUrl:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - NOT_FOUND
+                - PHOTO_NOT_FOUND
+                - METHOD_NOT_ALLOWED
+                - PAYLOAD_TOO_LARGE
+                - INTERNAL_ERROR
+            message:
+              type: string
+    PatchItem:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          description: Після обрізання пробілів 1-100 символів
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 1000
+    CreateItemForm:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Після обрізання пробілів 1-100 символів
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 1000
+        photo:
+          type: string
+          format: binary
+          description: JPEG, PNG, GIF або WebP, до 5 МБ
+    PhotoForm:
+      type: object
+      required: [photo]
+      properties:
+        photo:
+          type: string
+          format: binary
+          description: JPEG, PNG, GIF або WebP, до 5 МБ
+  responses:
+    BadRequest:
+      description: Помилка валідації (`VALIDATION_ERROR`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: { code: VALIDATION_ERROR, message: 'Field "name" is required' }
+    NotFound:
+      description: Речі з таким `id` немає (`NOT_FOUND`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: { code: NOT_FOUND, message: Item not found }
+    MethodNotAllowed:
+      description: |
+        Метод не підтримується на цьому шляху (`METHOD_NOT_ALLOWED`).
+        Правило діє для кожного шляху, див. `info.description`.
+      headers:
+        Allow:
+          description: Список дозволених методів
+          schema:
+            type: string
+            example: GET, HEAD, POST
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: { code: METHOD_NOT_ALLOWED, message: 'Method DELETE is not allowed, use: GET, HEAD, POST' }
+    PayloadTooLarge:
+      description: Фото більше за 5 МБ (`PAYLOAD_TOO_LARGE`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: { code: PAYLOAD_TOO_LARGE, message: Photo is larger than 5 MB }

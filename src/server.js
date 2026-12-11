@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { CommanderError } from 'commander';
 import { parseArgs } from './cli.js';
 import { db } from './db/index.js';
@@ -25,7 +26,11 @@ try {
   console.warn(`Warning: cannot connect to PostgreSQL: ${err.message}`);
 }
 
-const app = createApp({ repo: createItemsRepo(db), photoStore: createPhotoStore(photosDir) });
+const app = createApp({
+  repo: createItemsRepo(db),
+  photoStore: createPhotoStore(photosDir),
+  openapiPath: fileURLToPath(new URL('../openapi.yaml', import.meta.url)),
+});
 app.listen(port, host, () => {
   console.log(`Server listening on http://${host}:${port}`);
   console.log(`Photos directory: ${photosDir}`);
