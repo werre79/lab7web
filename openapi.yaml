@@ -17,7 +17,11 @@ info:
     Метод `HEAD` підтримується для кожного шляху з `GET` і в `Allow` вказаний явно.
     Невідомий шлях повертає `404 NOT_FOUND`.
 
+    Сама документація (`/api-docs/`) приймає лише `GET` і `HEAD`, інші методи дають 405.
+
     **Формат помилки:** `{ "error": { "code": "...", "message": "..." } }`.
+
+    Будь-яка операція може повернути `500 INTERNAL_ERROR` у разі неочікуваної помилки сервера.
 servers:
   - url: /
 security: []
@@ -130,6 +134,7 @@ paths:
       description: |
         Часткова зміна. Тіло: JSON-об'єкт, хоча б одне з полів `name`, `description`.
         Будь-які інші поля (`id`, `photoUrl`, `createdAt` тощо) дають 400.
+        JSON-тіло більше за 100 КБ дає 413.
       requestBody:
         required: true
         content:
@@ -147,6 +152,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
     delete:
       tags: [inventory]
       operationId: deleteItem
@@ -168,6 +175,8 @@ paths:
       summary: Отримати фото
       description: |
         Віддає зображення так, щоб браузер його показав (без `Content-Disposition: attachment`).
+        Підтримується заголовок `Range`; недосяжний діапазон дає рідкісну помилку 416
+        (тіло `VALIDATION_ERROR`), у специфікації окремо не описана.
         Якщо речі немає, помилка `NOT_FOUND`. Якщо річ є, але без фото (або файл зник), `PHOTO_NOT_FOUND`.
       responses:
         '200':
@@ -428,7 +437,7 @@ components:
           example:
             error: { code: METHOD_NOT_ALLOWED, message: 'Method DELETE is not allowed, use: GET, HEAD, POST' }
     PayloadTooLarge:
-      description: Фото більше за 5 МБ (`PAYLOAD_TOO_LARGE`)
+      description: Фото більше за 5 МБ або JSON-тіло більше за 100 КБ (`PAYLOAD_TOO_LARGE`)
       content:
         application/json:
           schema:
