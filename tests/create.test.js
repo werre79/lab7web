@@ -135,3 +135,23 @@ test('PUT /inventory is 405 with Allow', async () => {
   assert.equal(res.status, 405);
   assert.equal(res.headers.get('allow'), 'POST');
 });
+
+test('multipart without a boundary is a 400', async () => {
+  const res = await fetch(`${app.url}/inventory`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'multipart/form-data' },
+    body: 'x',
+  });
+  assert.equal(res.status, 400);
+  assertValidation(await res.json());
+});
+
+test('truncated multipart body is a 400', async () => {
+  const res = await fetch(`${app.url}/inventory`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'multipart/form-data; boundary=XYZ' },
+    body: '--XYZ\r\nContent-Disposition: form-data; name="name"\r\n\r\nabc',
+  });
+  assert.equal(res.status, 400);
+  assertValidation(await res.json());
+});
